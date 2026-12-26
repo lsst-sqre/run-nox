@@ -1,0 +1,75 @@
+name: Test
+
+# Runs the action from this checkout against the fixture project in tests/.
+
+"on":
+  push:
+    branches:
+      - "**"
+    # Full version tags only: the push that moves a floating major tag (vX)
+    # does not need a run of its own.
+    tags:
+      - "v*.*.*"
+  pull_request: {}
+
+permissions:
+  contents: read
+
+jobs:
+
+  test:
+    name: Run the action (${{ matrix.name }})
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
+    timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest and the newest Python the pinned requirements support.
+          - name: "pinned nox, Python 3.10"
+            python: "3.10"
+            pinned: true
+          - name: "pinned nox, Python 3.14"
+            python: "3.14"
+            pinned: true
+          # A caller's own requirement, with shell quoting in the input.
+          - name: "custom nox-package"
+            python: "3.13"
+            nox-package: "'nox[uv]>=2025' 'colorlog<7'"
+            pinned: false
+          # A Python older than the pinned requirements support. Python 3.9
+          # is not built for the ubuntu-latest image.
+          - name: "unpinned fallback, Python 3.9"
+            python: "3.9"
+            os: ubuntu-24.04
+            pinned: false
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The action runs nox in the workspace root, as it does for a caller.
+      - name: Copy the fixture project into place
+        run: cp tests/noxfile.py tests/pyproject.toml .
+
+      - name: Run nox
+        uses: ./
+        with:
+          python-version: ${{ matrix.python }}
+          nox-package: ${{ matrix.nox-package || 'nox[uv]' }}
+          nox-sessions: "hello posargs"
+          nox-posargs: "-k 'first and second' --literal=$HOME"
+
+      - name: Show the installed versions
+        run: python -m pip freeze
+
+      - name: Check that the pinned nox is installed
+        if: matrix.pinned
+        run: |
+          set -euo pipefail
+          pinned="$(grep -Eo '^nox==[^ ]+' requirements/nox.txt)"
+          installed="$(python -m pip freeze | grep -Ei '^nox==')"
+          echo "pinned: $pinned, installed: $installed"
+          test "$pinned" = "$installed"

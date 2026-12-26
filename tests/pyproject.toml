@@ -1,0 +1,5 @@
+# Fixture for the test of this action (see noxfile.py in this directory). The
+# action's default cache-dependency input is "pyproject.toml".
+[project]
+name = "run-nox-fixture"
+version = "0.0.0"
