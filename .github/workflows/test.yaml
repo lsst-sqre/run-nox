@@ -19,7 +19,7 @@ jobs:
 
   test:
     name: Run the action (${{ matrix.name }})
-    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
 
     strategy:
@@ -27,8 +27,8 @@ jobs:
       matrix:
         include:
           # The oldest and the newest Python the pinned requirements support.
-          - name: "pinned nox, Python 3.10"
-            python: "3.10"
+          - name: "pinned nox, Python 3.11"
+            python: "3.11"
             pinned: true
           - name: "pinned nox, Python 3.14"
             python: "3.14"
@@ -38,11 +38,9 @@ jobs:
             python: "3.13"
             nox-package: "'nox[uv]>=2025' 'colorlog<7'"
             pinned: false
-          # A Python older than the pinned requirements support. Python 3.9
-          # is not built for the ubuntu-latest image.
-          - name: "unpinned fallback, Python 3.9"
-            python: "3.9"
-            os: ubuntu-24.04
+          # A Python older than the pinned requirements support.
+          - name: "unpinned fallback, Python 3.10"
+            python: "3.10"
             pinned: false
 
     steps:

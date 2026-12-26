@@ -91,7 +91,7 @@ No outputs.
 
 With the default `nox-package`, the action installs pip, nox, uv and their dependencies from the requirements files in its `requirements/` directory, which pin exact versions and file hashes. A release of the action therefore always installs the same versions, and they change only with a new release.
 
-The pinned versions need Python 3.10 or later. With an older `python-version` the action logs a warning and installs the latest pip and nox available for that Python.
+The pinned versions need Python 3.11 or later. With an older `python-version` the action logs a warning and installs the latest pip and nox available for that Python.
 
 To choose the nox version yourself, set `nox-package` to a requirement such as `nox[uv]==2026.10.20`. pip is still installed from the pinned file.
 

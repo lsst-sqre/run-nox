@@ -71,7 +71,7 @@ runs:
 
         # Oldest Python that requirements/pip.txt and requirements/nox.txt
         # install on. Raise it when an update to those files needs a newer one.
-        PINNED_MINIMUM_PYTHON = (3, 10)
+        PINNED_MINIMUM_PYTHON = (3, 11)
         DEFAULT_NOX_PACKAGE = ["nox[uv]"]
 
         requirements = os.path.join(os.environ["GITHUB_ACTION_PATH"], "requirements")
