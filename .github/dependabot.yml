@@ -1,5 +1,6 @@
 version: 2
 updates:
+  # Actions used by the workflows and by the composite action (action.yaml).
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
@@ -8,5 +9,18 @@ updates:
       timezone: "America/New_York"
     groups:
       github-actions:
+        patterns:
+          - "*"
+
+  # The hash-pinned pip, nox and pre-commit requirements that the action and
+  # the Lint workflow install. See "Pinned requirements" in README.md.
+  - package-ecosystem: 'pip'
+    directory: '/requirements'
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "America/New_York"
+    groups:
+      python-requirements:
         patterns:
           - "*"
