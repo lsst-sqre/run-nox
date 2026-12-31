@@ -1,12 +1,46 @@
 version: 2
 updates:
+  # Actions used by the workflows and by the composite action (action.yaml).
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
       interval: "monthly"
       time: "03:00"
       timezone: "America/New_York"
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
+        patterns:
+          - "*"
+
+  # The hash-pinned requirements that the action (pip, nox) and the Lint
+  # workflow (prek, uv) install. See "Pinned requirements" in README.md.
+  - package-ecosystem: 'pip'
+    directory: '/requirements'
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "America/New_York"
+    cooldown:
+      default-days: 7
+    groups:
+      python-requirements:
+        patterns:
+          - "*"
+
+  # The hooks in .pre-commit-config.yaml, which the Lint workflow runs. An
+  # update moves the commit in the "rev" of each hook repository together
+  # with the tag in its "frozen" comment.
+  - package-ecosystem: 'pre-commit'
+    directory: '/'
+    schedule:
+      interval: "monthly"
+      time: "03:00"
+      timezone: "America/New_York"
+    cooldown:
+      default-days: 7
+    groups:
+      pre-commit:
         patterns:
           - "*"

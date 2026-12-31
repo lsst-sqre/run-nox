@@ -1,7 +1,7 @@
 name: "Run nox"
 description: >
   This composite action runs nox, and includes setting up Python and caching
-  the tox environments.
+  the nox environments.
 inputs:
   cache-dependency:
     description: >
@@ -21,7 +21,9 @@ inputs:
     description: "Nox sessions to run (a space-delimited list)"
     required: true
   nox-package:
-    description: "Pip requirements for installing nox"
+    description: >
+      Pip requirements for installing nox. With the default, the action
+      installs the nox and uv versions pinned in its requirements/nox.txt.
     required: false
     default: "nox[uv]"
   nox-posargs:
@@ -39,28 +41,94 @@ inputs:
     required: false
     default: "true"
 
+# Inputs never appear inside a `run:` script. A step that needs one receives
+# it as an INPUT_* environment variable and splits it into words with
+# shlex.split, which honours quoting as a shell does but does not expand
+# variables, globs or command substitutions. Keep it that way when editing
+# this file.
 runs:
   using: "composite"
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v7
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ inputs.python-version }}
 
+    # pip and the default nox are installed from the hash-pinned requirements
+    # files that ship with this action (Dependabot updates them). Two cases
+    # install with `pip install --upgrade`, as earlier releases of this action
+    # always did: a custom nox-package, which is the caller's own choice of
+    # versions, and a Python older than the pinned versions support.
     - name: nox install
-      shell: bash
+      shell: python
+      env:
+        INPUT_NOX_PACKAGE: ${{ inputs.nox-package }}
       run: |
-        python -m pip install --upgrade pip
-        python -m pip install --upgrade ${{ inputs.nox-package }}
+        import os
+        import shlex
+        import subprocess
+        import sys
 
+        # Oldest Python that requirements/pip.txt and requirements/nox.txt
+        # install on. Raise it when an update to those files needs a newer one.
+        PINNED_MINIMUM_PYTHON = (3, 11)
+        DEFAULT_NOX_PACKAGE = ["nox[uv]"]
+
+        requirements = os.path.join(os.environ["GITHUB_ACTION_PATH"], "requirements")
+        nox_package = shlex.split(os.environ["INPUT_NOX_PACKAGE"])
+
+
+        def pip_install(*args):
+            print("+ python -m pip install", *map(shlex.quote, args), flush=True)
+            subprocess.check_call([sys.executable, "-m", "pip", "install", *args])
+
+
+        def pip_install_pinned(name):
+            pip_install("--require-hashes", "-r", os.path.join(requirements, name))
+
+
+        if sys.version_info >= PINNED_MINIMUM_PYTHON:
+            pip_install_pinned("pip.txt")
+            if nox_package == DEFAULT_NOX_PACKAGE:
+                pip_install_pinned("nox.txt")
+            else:
+                pip_install("--upgrade", *nox_package)
+        else:
+            print(
+                "::warning title=run-nox::The pinned pip and nox need Python "
+                + ".".join(str(part) for part in PINNED_MINIMUM_PYTHON)
+                + " or later, so the latest versions available for Python "
+                + ".".join(str(part) for part in sys.version_info[:2])
+                + " are installed.",
+                flush=True,
+            )
+            pip_install("--upgrade", "pip")
+            pip_install("--upgrade", *nox_package)
+
+    # The key includes the ref and the job, so the environments are restored
+    # only into later runs of the same job on the same branch, tag or pull
+    # request.
     - name: Cache nox environments
       id: cache-nox
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       if: fromJSON(inputs.use-cache) == true
       with:
         path: .nox
-        key: ${{ inputs.cache-key-prefix }}|${{ env.pythonLocation }}|${{ hashFiles('noxfile.py', inputs.cache-dependency) }}
+        key: ${{ inputs.cache-key-prefix }}|${{ github.ref }}|${{ github.job }}|${{ env.pythonLocation }}|${{ hashFiles('noxfile.py', inputs.cache-dependency) }}
 
     - name: Run nox
-      shell: bash
-      run: nox -s ${{ inputs.nox-sessions }} -- ${{ inputs.nox-posargs }}
+      shell: python
+      env:
+        INPUT_NOX_SESSIONS: ${{ inputs.nox-sessions }}
+        INPUT_NOX_POSARGS: ${{ inputs.nox-posargs }}
+      run: |
+        import os
+        import shlex
+        import subprocess
+        import sys
+
+        sessions = shlex.split(os.environ["INPUT_NOX_SESSIONS"])
+        posargs = shlex.split(os.environ["INPUT_NOX_POSARGS"])
+        command = ["nox", "-s", *sessions, "--", *posargs]
+        print("+", " ".join(shlex.quote(arg) for arg in command), flush=True)
+        sys.exit(subprocess.call(command))
