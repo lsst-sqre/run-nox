@@ -139,6 +139,7 @@ Don't run a plain `prek autoupdate`: it replaces the commits with tags, and it t
 The files in `requirements/` pin what the action installs (`pip.txt`, `nox.txt`) and what the `Lint` workflow and `make init` install (`prek.txt`).
 `prek.txt` pins prek and uv: prek builds the Python environments of the hooks with uv. It uses a uv that is installed next to it or is on the `PATH`, and downloads one otherwise, so the file gives the `Lint` workflow a pinned uv.
 Dependabot updates the versions and hashes monthly, alongside the actions that `action.yaml` and the workflows use.
+Every Dependabot version update in this repository (the actions, these files and the lint hooks) waits until a release is seven days old. Dependabot security updates do not wait.
 Dependabot does not add or remove packages, so when an update changes what a pinned package depends on (the `Test` or `Lint` workflow fails to install), regenerate the file with the `uv pip compile` command in its header.
 Adding `--exclude-newer <date>` to that command leaves out releases newer than the date.
 
