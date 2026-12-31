@@ -107,6 +107,13 @@ We do this to make the GitHub Actions workflows of all our software projects mor
 
 The `Test` workflow runs the action from the checkout against the small nox project in `tests/`, on the oldest and newest Python the pinned requirements support, with a custom `nox-package`, and on a Python older than the pins support.
 
+### Lint hooks
+
+The `Lint` workflow runs the hooks in `.pre-commit-config.yaml` with pre-commit, and `make init` installs them in your clone.
+Each hook repository is pinned to a commit, with the tag of that commit in a comment (`rev: <commit SHA>  # frozen: <tag>`).
+Dependabot updates the commit and the comment together each month, once a release is seven days old.
+To update the hooks by hand, run `pre-commit autoupdate --freeze`; without `--freeze`, pre-commit replaces the commits with tags.
+
 ### Pinned requirements
 
 The files in `requirements/` pin what the action installs (`pip.txt`, `nox.txt`) and what the `Lint` workflow installs (`pre-commit.txt`).
