@@ -120,8 +120,19 @@ prek run --all-files
 ```
 
 Each hook repository is pinned to a commit, with the tag of that commit in a comment (`rev: <commit SHA>  # frozen: <tag>`).
+The pin covers the hook repository only: when prek sets up a hook, the Python packages that the hook depends on are still installed from PyPI at their newest versions.
 Dependabot updates the commit and the comment together each month, once a release is seven days old.
-To update the hooks by hand, run `prek autoupdate --freeze`; without `--freeze`, prek replaces the commits with tags.
+To update the hooks by hand:
+
+```sh
+prek autoupdate --freeze --cooldown-days 7 \
+  --exclude-tag '*-{alpha,beta,rc}*' \
+  --exclude-tag '*[0-9]{a,b,rc}[0-9]*' \
+  --exclude-tag '*.dev[0-9]*'
+```
+
+`--freeze` keeps the commits and their comments, `--cooldown-days 7` leaves out releases that are less than seven days old, and the `--exclude-tag` patterns leave out pre-release tags such as `v4.0.0-alpha.8`, `10.0.0b4`, `1.0rc1` and `1.0.dev1`.
+Don't run a plain `prek autoupdate`: it replaces the commits with tags, and it takes a pre-release when that is the newest tag.
 
 ### Pinned requirements
 

@@ -2,7 +2,19 @@
 #
 # Each hook repository is pinned to a commit, with the tag of that commit in
 # the "frozen" comment. Dependabot updates both together. To update by hand,
-# run "prek autoupdate --freeze"; without "--freeze" it writes tags.
+# run:
+#
+#   prek autoupdate --freeze --cooldown-days 7 \
+#     --exclude-tag '*-{alpha,beta,rc}*' \
+#     --exclude-tag '*[0-9]{a,b,rc}[0-9]*' \
+#     --exclude-tag '*.dev[0-9]*'
+#
+# "--freeze" keeps the commits and their comments. "--cooldown-days 7" leaves
+# out releases that are less than seven days old, which is the wait of the
+# Dependabot updates. The "--exclude-tag" patterns leave out pre-release tags
+# such as v4.0.0-alpha.8, 10.0.0b4, 1.0rc1 and 1.0.dev1. Do not run a plain
+# "prek autoupdate": it replaces the commits with tags and takes a
+# pre-release when that is the newest tag.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
