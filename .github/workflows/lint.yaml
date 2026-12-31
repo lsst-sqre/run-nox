@@ -15,6 +15,8 @@ permissions:
 
 jobs:
 
+  # The job keeps the id and the name it had when pre-commit ran the hooks.
+  # The required status check on the default branch refers to the name.
   pre-commit:
     name: Lint with pre-commit
     runs-on: ubuntu-latest
@@ -29,11 +31,16 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install pre-commit
+      # prek runs the hooks in .pre-commit-config.yaml and builds their Python
+      # environments with uv. requirements/prek.txt pins both, with file
+      # hashes. prek uses the uv that is installed next to it, so it does not
+      # download one.
+      - name: Install prek
         run: |
           python -m pip install --require-hashes -r requirements/pip.txt
-          python -m pip install --require-hashes -r requirements/pre-commit.txt
-          pre-commit install
+          python -m pip install --require-hashes -r requirements/prek.txt
 
-      - name: Run pre-commit
-        run: pre-commit run --all-files
+      # With "-vv", prek logs the commit that it clones for each hook
+      # repository.
+      - name: Run the hooks with prek
+        run: prek run --all-files -vv
